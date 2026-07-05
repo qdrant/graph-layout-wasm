@@ -4,12 +4,16 @@
 //! (`points/search/matrix/offsets`) directly: CSR-style `offsets_row`,
 //! `offsets_col` and per-edge distances, without ever touching raw vectors.
 
+mod rng;
+pub mod tsne;
 pub mod umap;
 
+pub use tsne::{TsneLayout, TsneParams};
 pub use umap::{find_ab_params, KnnGraph, LayoutParams, UmapLayout};
 
 #[cfg(target_arch = "wasm32")]
 mod wasm {
+    use crate::tsne::{TsneLayout, TsneParams};
     use crate::umap::{KnnGraph, LayoutParams, UmapLayout};
     use wasm_bindgen::prelude::*;
 
@@ -111,10 +115,105 @@ mod wasm {
             self.inner.is_done()
         }
     }
+
+    /// t-SNE parameters. Construct with `new TsneParams()` and override
+    /// fields as needed.
+    #[wasm_bindgen(js_name = TsneParams)]
+    #[derive(Clone)]
+    pub struct WasmTsneParams {
+        pub perplexity: f32,
+        pub n_epochs: u32,
+        pub theta: f32,
+        pub learning_rate: f32,
+        pub early_exaggeration: f32,
+        pub seed: u32,
+    }
+
+    #[wasm_bindgen(js_class = TsneParams)]
+    impl WasmTsneParams {
+        #[wasm_bindgen(constructor)]
+        pub fn new() -> WasmTsneParams {
+            let d = TsneParams::default();
+            WasmTsneParams {
+                perplexity: d.perplexity,
+                n_epochs: d.n_epochs,
+                theta: d.theta,
+                learning_rate: d.learning_rate,
+                early_exaggeration: d.early_exaggeration,
+                seed: d.seed as u32,
+            }
+        }
+    }
+
+    impl Default for WasmTsneParams {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    /// Iterative Barnes-Hut t-SNE layout over a sparse knn graph.
+    #[wasm_bindgen(js_name = TsneLayout)]
+    pub struct WasmTsneLayout {
+        inner: TsneLayout,
+    }
+
+    #[wasm_bindgen(js_class = TsneLayout)]
+    impl WasmTsneLayout {
+        /// Same input contract as `UmapLayout`.
+        #[wasm_bindgen(constructor)]
+        pub fn new(
+            n: u32,
+            rows: &[u32],
+            cols: &[u32],
+            dists: &[f32],
+            params: Option<WasmTsneParams>,
+        ) -> Result<WasmTsneLayout, JsError> {
+            let p = params.unwrap_or_default();
+            let graph = KnnGraph {
+                n: n as usize,
+                rows: rows.to_vec(),
+                cols: cols.to_vec(),
+                dists: dists.to_vec(),
+            };
+            let tsne_params = TsneParams {
+                perplexity: p.perplexity,
+                n_epochs: p.n_epochs,
+                theta: p.theta,
+                learning_rate: p.learning_rate,
+                early_exaggeration: p.early_exaggeration,
+                seed: p.seed as u64,
+            };
+            let inner = TsneLayout::new(&graph, tsne_params).map_err(|e| JsError::new(&e))?;
+            Ok(WasmTsneLayout { inner })
+        }
+
+        /// Advance by up to `epochs` iterations; returns true when finished.
+        pub fn step(&mut self, epochs: u32) -> bool {
+            self.inner.step(epochs)
+        }
+
+        /// Current 2D coordinates, row-major `[x0, y0, x1, y1, ...]`.
+        pub fn embedding(&self) -> Vec<f32> {
+            self.inner.embedding().to_vec()
+        }
+
+        pub fn current_epoch(&self) -> u32 {
+            self.inner.current_epoch()
+        }
+
+        pub fn n_epochs(&self) -> u32 {
+            self.inner.n_epochs()
+        }
+
+        pub fn is_done(&self) -> bool {
+            self.inner.is_done()
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::tsne::{TsneLayout, TsneParams};
     use super::umap::*;
 
     /// Build a directed knn graph from raw points with euclidean distance
@@ -256,6 +355,88 @@ mod tests {
         let mut layout = UmapLayout::new(&graph, LayoutParams::default()).unwrap();
         while !layout.step(100) {}
         assert!(layout.embedding().iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn tsne_two_clusters_separate() {
+        let n = 100;
+        let points = two_cluster_points(n);
+        // t-SNE convention: the knn graph should carry ~3x perplexity neighbors
+        let graph = knn_graph_from_points(&points, 30);
+
+        let params = TsneParams {
+            perplexity: 10.0,
+            ..Default::default()
+        };
+        let mut layout = TsneLayout::new(&graph, params).unwrap();
+        while !layout.step(50) {}
+
+        let ratio = separation_ratio(layout.embedding(), n);
+        assert!(ratio > 3.0, "clusters did not separate, ratio = {}", ratio);
+    }
+
+    #[test]
+    fn tsne_deterministic_and_chunk_invariant() {
+        let points = two_cluster_points(40);
+        let graph = knn_graph_from_points(&points, 10);
+        let params = TsneParams {
+            perplexity: 3.0,
+            n_epochs: 120,
+            ..Default::default()
+        };
+
+        let mut a = TsneLayout::new(&graph, params.clone()).unwrap();
+        while !a.step(7) {} // uneven chunks
+
+        let mut b = TsneLayout::new(&graph, params.clone()).unwrap();
+        b.step(120);
+
+        assert_eq!(a.embedding(), b.embedding());
+
+        let mut c = TsneLayout::new(&graph, TsneParams { seed: 7, ..params }).unwrap();
+        c.step(120);
+        assert_ne!(b.embedding(), c.embedding());
+    }
+
+    #[test]
+    fn tsne_embedding_is_finite() {
+        let points = two_cluster_points(60);
+        let graph = knn_graph_from_points(&points, 8);
+        let mut layout = TsneLayout::new(&graph, TsneParams::default()).unwrap();
+        while !layout.step(100) {}
+        assert!(layout.embedding().iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn tsne_handles_duplicate_points() {
+        // All points identical in one cluster: quadtree must not blow up
+        let mut points = two_cluster_points(30);
+        for i in 0..10 {
+            points[i] = points[0].clone();
+        }
+        let graph = knn_graph_from_points(&points, 5);
+        let mut layout = TsneLayout::new(&graph, TsneParams::default()).unwrap();
+        while !layout.step(200) {}
+        assert!(layout.embedding().iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn tsne_rejects_degenerate_input() {
+        let graph = KnnGraph {
+            n: 1,
+            rows: vec![],
+            cols: vec![],
+            dists: vec![],
+        };
+        assert!(TsneLayout::new(&graph, TsneParams::default()).is_err());
+
+        let graph = KnnGraph {
+            n: 3,
+            rows: vec![0],
+            cols: vec![7],
+            dists: vec![0.1],
+        };
+        assert!(TsneLayout::new(&graph, TsneParams::default()).is_err());
     }
 
     #[test]

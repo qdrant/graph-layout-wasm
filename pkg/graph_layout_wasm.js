@@ -116,6 +116,193 @@ export class LayoutParams {
 if (Symbol.dispose) LayoutParams.prototype[Symbol.dispose] = LayoutParams.prototype.free;
 
 /**
+ * Iterative Barnes-Hut t-SNE layout over a sparse knn graph.
+ */
+export class TsneLayout {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        TsneLayoutFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_tsnelayout_free(ptr, 0);
+    }
+    /**
+     * @returns {number}
+     */
+    current_epoch() {
+        const ret = wasm.tsnelayout_current_epoch(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Current 2D coordinates, row-major `[x0, y0, x1, y1, ...]`.
+     * @returns {Float32Array}
+     */
+    embedding() {
+        const ret = wasm.tsnelayout_embedding(this.__wbg_ptr);
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * @returns {boolean}
+     */
+    is_done() {
+        const ret = wasm.tsnelayout_is_done(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @returns {number}
+     */
+    n_epochs() {
+        const ret = wasm.tsnelayout_n_epochs(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Same input contract as `UmapLayout`.
+     * @param {number} n
+     * @param {Uint32Array} rows
+     * @param {Uint32Array} cols
+     * @param {Float32Array} dists
+     * @param {TsneParams | null} [params]
+     */
+    constructor(n, rows, cols, dists, params) {
+        const ptr0 = passArray32ToWasm0(rows, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArray32ToWasm0(cols, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passArrayF32ToWasm0(dists, wasm.__wbindgen_malloc);
+        const len2 = WASM_VECTOR_LEN;
+        let ptr3 = 0;
+        if (!isLikeNone(params)) {
+            _assertClass(params, TsneParams);
+            ptr3 = params.__destroy_into_raw();
+        }
+        const ret = wasm.tsnelayout_new(n, ptr0, len0, ptr1, len1, ptr2, len2, ptr3);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        this.__wbg_ptr = ret[0];
+        TsneLayoutFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Advance by up to `epochs` iterations; returns true when finished.
+     * @param {number} epochs
+     * @returns {boolean}
+     */
+    step(epochs) {
+        const ret = wasm.tsnelayout_step(this.__wbg_ptr, epochs);
+        return ret !== 0;
+    }
+}
+if (Symbol.dispose) TsneLayout.prototype[Symbol.dispose] = TsneLayout.prototype.free;
+
+/**
+ * t-SNE parameters. Construct with `new TsneParams()` and override
+ * fields as needed.
+ */
+export class TsneParams {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        TsneParamsFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_tsneparams_free(ptr, 0);
+    }
+    /**
+     * @returns {number}
+     */
+    get early_exaggeration() {
+        const ret = wasm.__wbg_get_tsneparams_early_exaggeration(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {number}
+     */
+    get learning_rate() {
+        const ret = wasm.__wbg_get_tsneparams_learning_rate(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {number}
+     */
+    get n_epochs() {
+        const ret = wasm.__wbg_get_tsneparams_n_epochs(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    get perplexity() {
+        const ret = wasm.__wbg_get_tsneparams_perplexity(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @returns {number}
+     */
+    get seed() {
+        const ret = wasm.__wbg_get_tsneparams_seed(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {number}
+     */
+    get theta() {
+        const ret = wasm.__wbg_get_tsneparams_theta(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * @param {number} arg0
+     */
+    set early_exaggeration(arg0) {
+        wasm.__wbg_set_tsneparams_early_exaggeration(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {number} arg0
+     */
+    set learning_rate(arg0) {
+        wasm.__wbg_set_tsneparams_learning_rate(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {number} arg0
+     */
+    set n_epochs(arg0) {
+        wasm.__wbg_set_tsneparams_n_epochs(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {number} arg0
+     */
+    set perplexity(arg0) {
+        wasm.__wbg_set_tsneparams_perplexity(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {number} arg0
+     */
+    set seed(arg0) {
+        wasm.__wbg_set_tsneparams_seed(this.__wbg_ptr, arg0);
+    }
+    /**
+     * @param {number} arg0
+     */
+    set theta(arg0) {
+        wasm.__wbg_set_tsneparams_theta(this.__wbg_ptr, arg0);
+    }
+    constructor() {
+        const ret = wasm.tsneparams_new();
+        this.__wbg_ptr = ret;
+        TsneParamsFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+}
+if (Symbol.dispose) TsneParams.prototype[Symbol.dispose] = TsneParams.prototype.free;
+
+/**
  * Iterative UMAP layout over a sparse knn graph.
  */
 export class UmapLayout {
@@ -230,6 +417,12 @@ function __wbg_get_imports() {
 const LayoutParamsFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_layoutparams_free(ptr, 1));
+const TsneLayoutFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_tsnelayout_free(ptr, 1));
+const TsneParamsFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_tsneparams_free(ptr, 1));
 const UmapLayoutFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_umaplayout_free(ptr, 1));

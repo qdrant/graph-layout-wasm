@@ -1,13 +1,20 @@
 # graph-layout-wasm
 
-UMAP-style 2D graph layout from a sparse knn graph, compiled to WebAssembly.
+UMAP and Barnes-Hut t-SNE 2D layouts from a sparse knn graph, compiled to
+WebAssembly.
 
-This implements the *optimization phase* of UMAP (fuzzy simplicial set
-construction from knn distances + SGD layout with negative sampling),
-following the reference implementation in
-[umap-learn](https://github.com/lmcinnes/umap). It deliberately does **not**
-implement the first phase — nearest-neighbor search — because the knn graph
-is expected to be precomputed elsewhere, e.g. by the
+This implements the *optimization phase* of both algorithms:
+
+- **UMAP** — fuzzy simplicial set construction from knn distances + SGD
+  layout with negative sampling, following
+  [umap-learn](https://github.com/lmcinnes/umap).
+- **t-SNE** — perplexity-calibrated sparse affinities from knn distances +
+  Barnes-Hut (quadtree) gradient descent with early exaggeration, following
+  van der Maaten's bhtsne. The knn graph should carry ~3× perplexity
+  neighbors per point.
+
+Neither implements nearest-neighbor search — the knn graph is expected to be
+precomputed elsewhere, e.g. by the
 [Qdrant Distance Matrix API](https://qdrant.tech/documentation/concepts/explore/#distance-matrix),
 whose `matrix/offsets` response maps directly onto the input of this crate.
 
@@ -44,6 +51,10 @@ Parameters (all optional, `new LayoutParams()` then override fields):
 `min_dist`, `spread`, `n_epochs` (0 = auto: 500 small / 200 above 10k points),
 `negative_sample_rate`, `repulsion_strength`, `initial_alpha`, `seed`.
 The layout is deterministic for a given seed.
+
+t-SNE has the same shape with `TsneLayout` / `TsneParams` (`perplexity`,
+`n_epochs` (0 = auto), `theta`, `learning_rate` (0 = auto),
+`early_exaggeration`, `seed`).
 
 ## Usage (Rust)
 

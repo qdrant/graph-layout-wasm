@@ -1,6 +1,6 @@
 //! Rough layout speed benchmark: `cargo run --release --example bench [n]`
 
-use graph_layout_wasm::{KnnGraph, LayoutParams, UmapLayout};
+use graph_layout_wasm::{KnnGraph, LayoutParams, TsneLayout, TsneParams, UmapLayout};
 
 fn main() {
     let n: usize = std::env::args()
@@ -58,11 +58,28 @@ fn main() {
     let opt_time = start.elapsed();
 
     println!(
-        "n = {}, edges = {}: init {:?}, {} epochs {:?}",
+        "UMAP n = {}, edges = {}: init {:?}, {} epochs {:?}",
         n,
         graph.dists.len(),
         init_time,
         layout.n_epochs(),
+        opt_time
+    );
+
+    let start = std::time::Instant::now();
+    let mut tsne = TsneLayout::new(&graph, TsneParams::default()).unwrap();
+    let init_time = start.elapsed();
+
+    let start = std::time::Instant::now();
+    while !tsne.step(50) {}
+    let opt_time = start.elapsed();
+
+    println!(
+        "TSNE n = {}, edges = {}: init {:?}, {} iterations {:?}",
+        n,
+        graph.dists.len(),
+        init_time,
+        tsne.n_epochs(),
         opt_time
     );
 }

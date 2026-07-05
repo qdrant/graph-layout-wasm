@@ -6,6 +6,8 @@
 //! umap-learn. The first half — building the knn graph — is expected to be
 //! done elsewhere (e.g. by the Qdrant Distance Matrix API).
 
+use crate::rng::Rng;
+
 const SMOOTH_K_TOLERANCE: f32 = 1e-5;
 const MIN_K_DIST_SCALE: f32 = 1e-3;
 const NEG_GRAD_CLIP: f32 = 4.0;
@@ -55,53 +57,6 @@ impl LayoutParams {
         } else {
             200
         }
-    }
-}
-
-/// xorshift128+ — small deterministic PRNG, good enough for SGD sampling
-struct Rng {
-    s0: u64,
-    s1: u64,
-}
-
-impl Rng {
-    fn new(seed: u64) -> Self {
-        // splitmix64 to spread the seed over both words
-        let mut z = seed.wrapping_add(0x9E3779B97F4A7C15);
-        let mut next = || {
-            z = z.wrapping_add(0x9E3779B97F4A7C15);
-            let mut x = z;
-            x = (x ^ (x >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
-            x = (x ^ (x >> 27)).wrapping_mul(0x94D049BB133111EB);
-            x ^ (x >> 31)
-        };
-        let s0 = next();
-        let s1 = next();
-        Rng {
-            s0: if s0 == 0 { 1 } else { s0 },
-            s1,
-        }
-    }
-
-    #[inline]
-    fn next_u64(&mut self) -> u64 {
-        let mut x = self.s0;
-        let y = self.s1;
-        self.s0 = y;
-        x ^= x << 23;
-        self.s1 = x ^ y ^ (x >> 17) ^ (y >> 26);
-        self.s1.wrapping_add(y)
-    }
-
-    #[inline]
-    fn uniform(&mut self) -> f32 {
-        // 24 high bits -> [0, 1)
-        (self.next_u64() >> 40) as f32 / (1u64 << 24) as f32
-    }
-
-    #[inline]
-    fn below(&mut self, n: usize) -> usize {
-        (self.next_u64() % n as u64) as usize
     }
 }
 

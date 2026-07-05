@@ -19,6 +19,45 @@ export class LayoutParams {
 }
 
 /**
+ * Iterative Barnes-Hut t-SNE layout over a sparse knn graph.
+ */
+export class TsneLayout {
+    free(): void;
+    [Symbol.dispose](): void;
+    current_epoch(): number;
+    /**
+     * Current 2D coordinates, row-major `[x0, y0, x1, y1, ...]`.
+     */
+    embedding(): Float32Array;
+    is_done(): boolean;
+    n_epochs(): number;
+    /**
+     * Same input contract as `UmapLayout`.
+     */
+    constructor(n: number, rows: Uint32Array, cols: Uint32Array, dists: Float32Array, params?: TsneParams | null);
+    /**
+     * Advance by up to `epochs` iterations; returns true when finished.
+     */
+    step(epochs: number): boolean;
+}
+
+/**
+ * t-SNE parameters. Construct with `new TsneParams()` and override
+ * fields as needed.
+ */
+export class TsneParams {
+    free(): void;
+    [Symbol.dispose](): void;
+    constructor();
+    early_exaggeration: number;
+    learning_rate: number;
+    n_epochs: number;
+    perplexity: number;
+    seed: number;
+    theta: number;
+}
+
+/**
  * Iterative UMAP layout over a sparse knn graph.
  */
 export class UmapLayout {
@@ -54,6 +93,10 @@ export interface InitOutput {
     readonly __wbg_get_layoutparams_repulsion_strength: (a: number) => number;
     readonly __wbg_get_layoutparams_seed: (a: number) => number;
     readonly __wbg_get_layoutparams_spread: (a: number) => number;
+    readonly __wbg_get_tsneparams_learning_rate: (a: number) => number;
+    readonly __wbg_get_tsneparams_n_epochs: (a: number) => number;
+    readonly __wbg_get_tsneparams_seed: (a: number) => number;
+    readonly __wbg_get_tsneparams_theta: (a: number) => number;
     readonly __wbg_layoutparams_free: (a: number, b: number) => void;
     readonly __wbg_set_layoutparams_initial_alpha: (a: number, b: number) => void;
     readonly __wbg_set_layoutparams_min_dist: (a: number, b: number) => void;
@@ -62,14 +105,31 @@ export interface InitOutput {
     readonly __wbg_set_layoutparams_repulsion_strength: (a: number, b: number) => void;
     readonly __wbg_set_layoutparams_seed: (a: number, b: number) => void;
     readonly __wbg_set_layoutparams_spread: (a: number, b: number) => void;
+    readonly __wbg_set_tsneparams_learning_rate: (a: number, b: number) => void;
+    readonly __wbg_set_tsneparams_n_epochs: (a: number, b: number) => void;
+    readonly __wbg_set_tsneparams_seed: (a: number, b: number) => void;
+    readonly __wbg_set_tsneparams_theta: (a: number, b: number) => void;
+    readonly __wbg_tsnelayout_free: (a: number, b: number) => void;
+    readonly __wbg_tsneparams_free: (a: number, b: number) => void;
     readonly __wbg_umaplayout_free: (a: number, b: number) => void;
     readonly layoutparams_new: () => number;
+    readonly tsnelayout_current_epoch: (a: number) => number;
+    readonly tsnelayout_embedding: (a: number) => [number, number];
+    readonly tsnelayout_is_done: (a: number) => number;
+    readonly tsnelayout_n_epochs: (a: number) => number;
+    readonly tsnelayout_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];
+    readonly tsnelayout_step: (a: number, b: number) => number;
+    readonly tsneparams_new: () => number;
     readonly umaplayout_current_epoch: (a: number) => number;
     readonly umaplayout_embedding: (a: number) => [number, number];
     readonly umaplayout_is_done: (a: number) => number;
     readonly umaplayout_n_epochs: (a: number) => number;
     readonly umaplayout_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];
     readonly umaplayout_step: (a: number, b: number) => number;
+    readonly __wbg_get_tsneparams_early_exaggeration: (a: number) => number;
+    readonly __wbg_get_tsneparams_perplexity: (a: number) => number;
+    readonly __wbg_set_tsneparams_early_exaggeration: (a: number, b: number) => void;
+    readonly __wbg_set_tsneparams_perplexity: (a: number, b: number) => void;
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
