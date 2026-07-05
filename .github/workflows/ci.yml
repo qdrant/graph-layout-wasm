@@ -5,13 +5,21 @@ on:
     branches: [master]
   pull_request:
 
+env:
+  # Keep in sync with the local tooling; the pkg/ freshness check requires
+  # byte-identical builds, so both rustc (rust-toolchain.toml) and
+  # wasm-pack (which pins its own wasm-bindgen/wasm-opt downloads) are pinned.
+  WASM_PACK_VERSION: v0.13.1
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Installs the toolchain pinned in rust-toolchain.toml
       - uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: 1.96.1
           targets: wasm32-unknown-unknown
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
@@ -22,13 +30,16 @@ jobs:
       - name: Test
         run: cargo test --release
       - name: Install wasm-pack
-        run: curl -sSf https://rustwasm.github.io/wasm-pack/installer/init.sh | sh
+        run: |
+          curl -sSfL "https://github.com/rustwasm/wasm-pack/releases/download/${WASM_PACK_VERSION}/wasm-pack-${WASM_PACK_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+            | tar xz --strip-components=1 -C /usr/local/bin --wildcards '*/wasm-pack'
+          wasm-pack --version
       - name: Build wasm package
         run: wasm-pack build --target web --release
       - name: Check committed pkg is up to date
         run: |
           if ! git diff --quiet -- pkg/; then
-            echo "::error::pkg/ is stale — run 'wasm-pack build --target web --release' and commit the result"
+            echo "::error::pkg/ is stale — run 'wasm-pack build --target web --release' with the pinned toolchain and commit the result"
             git diff --stat -- pkg/
             exit 1
           fi

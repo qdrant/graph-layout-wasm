@@ -1,0 +1,7 @@
+# Pinned so that local builds and CI produce byte-identical wasm:
+# the committed pkg/ is checked for freshness in CI, which only works
+# if everyone compiles with the same toolchain.
+[toolchain]
+channel = "1.96.1"
+targets = ["wasm32-unknown-unknown"]
+components = ["rustfmt", "clippy"]
