@@ -71,12 +71,16 @@ Run `cargo run --release --example bench [n]` to reproduce.
 ## Development
 
 ```bash
-cargo test                            # native tests
-wasm-pack build --target web --release  # build pkg/
+cargo test   # native tests
+./build.sh   # build pkg/ (reproducible wasm-pack build)
 ```
 
 The built `pkg/` is committed so the package can be consumed as a git
-dependency without a Rust toolchain.
+dependency without a Rust toolchain. Always rebuild it with `./build.sh`:
+together with the toolchain pin in `rust-toolchain.toml` it produces
+byte-identical wasm on any machine (it remaps `CARGO_HOME` paths that
+would otherwise be embedded into panic locations), and CI verifies the
+committed `pkg/` matches.
 
 ## License
 
