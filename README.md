@@ -1,0 +1,83 @@
+# graph-layout-wasm
+
+UMAP-style 2D graph layout from a sparse knn graph, compiled to WebAssembly.
+
+This implements the *optimization phase* of UMAP (fuzzy simplicial set
+construction from knn distances + SGD layout with negative sampling),
+following the reference implementation in
+[umap-learn](https://github.com/lmcinnes/umap). It deliberately does **not**
+implement the first phase — nearest-neighbor search — because the knn graph
+is expected to be precomputed elsewhere, e.g. by the
+[Qdrant Distance Matrix API](https://qdrant.tech/documentation/concepts/explore/#distance-matrix),
+whose `matrix/offsets` response maps directly onto the input of this crate.
+
+Raw vectors never enter the picture: the input is `n` points and a list of
+directed knn edges `(row, col, distance)`.
+
+## Usage (JS)
+
+```js
+import init, { UmapLayout, LayoutParams } from '@qdrant/graph-layout-wasm';
+
+await init(); // or init(wasmUrl) with a bundler
+
+// From a Qdrant matrix/offsets response:
+const { offsets_row, offsets_col, scores, ids } = matrixResponse;
+// ...convert scores to distances according to the collection metric...
+
+const layout = new UmapLayout(
+  ids.length,
+  new Uint32Array(offsets_row),
+  new Uint32Array(offsets_col),
+  new Float32Array(distances),
+  undefined // default params
+);
+
+// Iterate in chunks, rendering intermediate states for animation:
+while (!layout.step(10)) {
+  render(layout.embedding()); // Float32Array [x0, y0, x1, y1, ...]
+}
+render(layout.embedding());
+```
+
+Parameters (all optional, `new LayoutParams()` then override fields):
+`min_dist`, `spread`, `n_epochs` (0 = auto: 500 small / 200 above 10k points),
+`negative_sample_rate`, `repulsion_strength`, `initial_alpha`, `seed`.
+The layout is deterministic for a given seed.
+
+## Usage (Rust)
+
+```rust
+use graph_layout_wasm::{KnnGraph, LayoutParams, UmapLayout};
+
+let graph = KnnGraph { n, rows, cols, dists };
+let mut layout = UmapLayout::new(&graph, LayoutParams::default())?;
+while !layout.step(50) {}
+let coords: &[f32] = layout.embedding();
+```
+
+## Performance
+
+Single-threaded (no SharedArrayBuffer requirement, works without
+cross-origin isolation headers). Native reference numbers:
+
+| points | edges | init | layout |
+|--------|-------|------|--------|
+| 20 000 | 300k  | 73 ms | 4.0 s (200 epochs) |
+| 100 000 | 1.5M | 440 ms | 21 s (200 epochs) |
+
+Run `cargo run --release --example bench [n]` to reproduce.
+
+## Development
+
+```bash
+cargo test                            # native tests
+wasm-pack build --target web --release  # build pkg/
+```
+
+The built `pkg/` is committed so the package can be consumed as a git
+dependency without a Rust toolchain.
+
+## License
+
+Apache-2.0

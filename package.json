@@ -1,0 +1,25 @@
+{
+  "name": "@qdrant/graph-layout-wasm",
+  "version": "0.1.0",
+  "description": "UMAP-style graph layout from a sparse knn graph, compiled to WebAssembly",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/qdrant/graph-layout-wasm"
+  },
+  "type": "module",
+  "main": "pkg/graph_layout_wasm.js",
+  "module": "pkg/graph_layout_wasm.js",
+  "types": "pkg/graph_layout_wasm.d.ts",
+  "exports": {
+    ".": {
+      "types": "./pkg/graph_layout_wasm.d.ts",
+      "default": "./pkg/graph_layout_wasm.js"
+    },
+    "./pkg/*": "./pkg/*"
+  },
+  "files": [
+    "pkg"
+  ],
+  "sideEffects": false
+}

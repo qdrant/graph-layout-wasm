@@ -1,0 +1,5 @@
+/target
+node_modules
+# pkg/ is committed on purpose: it lets the package be consumed as a git
+# dependency without requiring a Rust toolchain from the consumer
+!/pkg

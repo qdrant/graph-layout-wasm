@@ -1,0 +1,31 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_get_layoutparams_initial_alpha: (a: number) => number;
+export const __wbg_get_layoutparams_min_dist: (a: number) => number;
+export const __wbg_get_layoutparams_n_epochs: (a: number) => number;
+export const __wbg_get_layoutparams_negative_sample_rate: (a: number) => number;
+export const __wbg_get_layoutparams_repulsion_strength: (a: number) => number;
+export const __wbg_get_layoutparams_seed: (a: number) => number;
+export const __wbg_get_layoutparams_spread: (a: number) => number;
+export const __wbg_layoutparams_free: (a: number, b: number) => void;
+export const __wbg_set_layoutparams_initial_alpha: (a: number, b: number) => void;
+export const __wbg_set_layoutparams_min_dist: (a: number, b: number) => void;
+export const __wbg_set_layoutparams_n_epochs: (a: number, b: number) => void;
+export const __wbg_set_layoutparams_negative_sample_rate: (a: number, b: number) => void;
+export const __wbg_set_layoutparams_repulsion_strength: (a: number, b: number) => void;
+export const __wbg_set_layoutparams_seed: (a: number, b: number) => void;
+export const __wbg_set_layoutparams_spread: (a: number, b: number) => void;
+export const __wbg_umaplayout_free: (a: number, b: number) => void;
+export const layoutparams_new: () => number;
+export const umaplayout_current_epoch: (a: number) => number;
+export const umaplayout_embedding: (a: number) => [number, number];
+export const umaplayout_is_done: (a: number) => number;
+export const umaplayout_n_epochs: (a: number) => number;
+export const umaplayout_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number];
+export const umaplayout_step: (a: number, b: number) => number;
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __externref_table_dealloc: (a: number) => void;
+export const __wbindgen_start: () => void;
